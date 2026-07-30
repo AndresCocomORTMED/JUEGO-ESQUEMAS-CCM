@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Juego de Ensayo - Coro</title>
+    <style>
+        :root {
+            --primary: #4a90e2;
+            --secondary: #f39c12;
+            --success: #2ecc71;
+            --danger: #e74c3c;
+            --dark: #2c3e50;
+            --light: #ecf0f1;
+            --white: #ffffff;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--light);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            color: var(--dark);
+        }
+
+        .container {
+            width: 100%;
+            max-width: 400px;
+            background: var(--white);
+            min-height: 100vh;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        .screen {
+            display: none;
+            padding: 20px;
+            animation: fadeIn 0.4s ease;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h1, h2, h3 {
+            text-align: center;
+            color: var(--dark);
+            margin-top: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            font-weight: bold;
+            display: block;
+            margin-bottom: 8px;
+            color: var(--primary);
+        }
+
+        select, input[type="number"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+
+        .checkbox-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .checkbox-btn {
+            background: var(--light);
+            border: 2px solid #ddd;
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            user-select: none;
+            font-size: 14px;
+        }
+
+        .checkbox-btn.selected {
+            background: var(--primary);
+            color: var(--white);
+            border-color: var(--primary);
+        }
+
+        button {
+            width: 100%;
+            padding: 15px;
+            font-size: 18px;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            color: var(--white);
+            background-color: var(--primary);
+            cursor: pointer;
+            transition: transform 0.1s, background-color 0.2s;
+            margin-top: 10px;
+        }
+
+        button:active {
+            transform: scale(0.97);
+        }
+
+        button.btn-success { background-color: var(--success); }
+        button.btn-secondary { background-color: var(--secondary); }
+        button.btn-danger { background-color: var(--danger); }
+
+        .card {
+            background: var(--light);
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            margin-bottom: 20px;
+            border: 2px solid #ddd;
+        }
+
+        .team-badge {
+            display: inline-block;
+            background: var(--primary);
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .song-title {
+            font-size: 28px;
+            font-weight: bold;
+            color: var(--dark);
+            margin: 15px 0;
+        }
+
+        /* Sistema de Estrellas */
+        .stars {
+            display: flex;
+            flex-direction: row-reverse;
+            justify-content: center;
+            gap: 10px;
+            margin: 20px 0;
+        }
+
+        .stars input {
+            display: none;
+        }
+
+        .stars label {
+            font-size: 40px;
+            color: #ccc;
+            cursor: pointer;
+            margin: 0;
+            transition: color 0.2s;
+        }
+
+        .stars input:checked ~ label,
+        .stars label:hover,
+        .stars label:hover ~ label {
+            color: var(--secondary);
+        }
+
+        /* Leaderboard */
+        .podium {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .podium-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 18px;
+        }
+
+        .gold { background: linear-gradient(45deg, #ffd700, #ffeb73); color: #8a6d00; }
+        .silver { background: linear-gradient(45deg, #c0c0c0, #e8e8e8); color: #4a4a4a; }
+        .bronze { background: linear-gradient(45deg, #cd7f32, #f0a76a); color: #5c3500; }
+        .other-rank { background: var(--light); color: var(--dark); }
+
+    </style>
+</head>
+<body>
+
+<div class="container">
+    
+    <!-- PANTALLA 1: CONFIGURACIÓN -->
+    <div id="screen-setup" class="screen active">
+        <h1>Configuración del Ensayo</h1>
+        
+        <div class="form-group">
+            <label>Tiempo Litúrgico</label>
+            <select id="season-select">
+                <option value="Adviento">Adviento</option>
+                <option value="Cristo Rey">Cristo Rey</option>
+                <option value="Cuaresma">Cuaresma</option>
+                <option value="Navidad">Navidad</option>
+                <option value="Ordinario">Ordinario</option>
+                <option value="Pascua">Pascua</option>
+                <option value="Pentecostés">Pentecostés</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label>Cantos a incluir (Mínimo 2)</label>
+            <div class="checkbox-grid" id="songs-grid">
+                <!-- Se llenan con JS -->
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>Número exacto de jugadores</label>
+            <input type="number" id="players-count" min="1" value="5" placeholder="Ej: 5">
+            <p style="font-size: 12px; color: #666; margin-top: 5px;">
+                Los equipos se armarán automáticamente: 1-3 (Indiv.), 4-6 (Parejas), 7-9 (Tríos), 10+ (De a 5).
+            </p>
+        </div>
+
+        <button onclick="iniciarAsignacion()">Comenzar Dinámica</button>
+    </div>
+
+    <!-- PANTALLA 2: ASIGNACIÓN DE EQUIPOS -->
+    <div id="screen-assignment" class="screen">
+        <h1>Sorteo de Equipos</h1>
+        <div class="card" id="assignment-card">
+            <h2 id="assign-player-title">Jugador 1</h2>
+            <p>Pasa el teléfono al jugador correspondiente y presiona el botón para descubrir su equipo.</p>
+            <button class="btn-secondary" id="btn-reveal" onclick="revelarEquipo()">Ver mi Equipo</button>
+            <h1 id="assign-team-result" style="display: none; color: var(--primary); font-size: 36px; margin: 20px 0;"></h1>
+            <button class="btn-success" id="btn-next-assign" style="display: none;" onclick="siguienteAsignacion()">Siguiente Jugador</button>
+        </div>
+    </div>
+
+    <!-- PANTALLA 3: JUEGO -->
+    <div id="screen-game" class="screen">
+        <h3 id="game-season-info" style="color: #666; margin-top: 0;"></h3>
+        <div class="card">
+            <div class="team-badge" id="current-team-badge">Equipo X</div>
+            <p style="margin: 0;">Es su turno de cantar:</p>
+            <div class="song-title" id="current-song-title">Canto</div>
+        </div>
+
+        <div class="card">
+            <label>Califica su interpretación:</label>
+            <div class="stars" id="star-rating">
+                <input type="radio" name="rating" id="star5" value="5"><label for="star5">&#9733;</label>
+                <input type="radio" name="rating" id="star4" value="4"><label for="star4">&#9733;</label>
+                <input type="radio" name="rating" id="star3" value="3"><label for="star3">&#9733;</label>
+                <input type="radio" name="rating" id="star2" value="2"><label for="star2">&#9733;</label>
+                <input type="radio" name="rating" id="star1" value="1"><label for="star1">&#9733;</label>
+            </div>
+            <button class="btn-success" onclick="guardarCalificacion()">Calificar y Continuar</button>
+        </div>
+    </div>
+
+    <!-- PANTALLA 4: FIN DE RONDA -->
+    <div id="screen-round-end" class="screen">
+        <h1>¡Ronda Terminada!</h1>
+        <p style="text-align: center;">Todos los equipos han pasado en esta ronda. ¿Qué desean hacer ahora?</p>
+        <div style="display: flex; flex-direction: column; gap: 15px; margin-top: 30px;">
+            <button class="btn-success" onclick="iniciarNuevaRonda()">Iniciar Nueva Ronda</button>
+            <button class="btn-secondary" onclick="mostrarLeaderboard(false)">Ver Posiciones Actuales</button>
+            <button class="btn-danger" onclick="mostrarLeaderboard(true)">Terminar Juego</button>
+        </div>
+    </div>
+
+    <!-- PANTALLA 5: LEADERBOARD -->
+    <div id="screen-leaderboard" class="screen">
+        <h1 id="leaderboard-title">Tabla de Posiciones</h1>
+        <div class="podium" id="podium-container">
+            <!-- Se llena con JS -->
+        </div>
+        <div style="margin-top: 30px;" id="leaderboard-actions">
+            <!-- Botones dinámicos -->
+        </div>
+    </div>
+
+</div>
+
+<script>
+    // Variables Globales
+    const allSongs = ["Entrada", "Piedad", "Gloria", "Aleluya", "Ofertorio", "Santo", "Padre Nuestro", "Cordero", "Comunión", "Meditación", "Salida"];
+    let selectedSongs = [];
+    let gameSeason = "";
+    let totalPlayers = 0;
+    
+    let teamAssignments = []; 
+    let currentAssignIndex = 0;
+
+    let teamsData = []; // [{id: 1, score: 0}, ...]
+    let roundQueue = []; // Equipos que faltan pasar en la ronda actual
+    let currentTeamId = null;
+    let lastSong = "";
+    let isGameOver = false;
+
+    // Inicializar UI
+    window.onload = () => {
+        const grid = document.getElementById('songs-grid');
+        allSongs.forEach(song => {
+            const div = document.createElement('div');
+            div.className = 'checkbox-btn';
+            div.innerText = song;
+            div.onclick = function() {
+                this.classList.toggle('selected');
+            };
+            grid.appendChild(div);
+        });
+    };
+
+    function showScreen(screenId) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(screenId).classList.add('active');
+    }
+
+    // Funciones Utilitarias
+    function shuffleArray(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+        return array;
+    }
+
+    // --- FASE 1: INICIO ---
+    function iniciarAsignacion() {
+        gameSeason = document.getElementById('season-select').value;
+        totalPlayers = parseInt(document.getElementById('players-count').value);
+        
+        // Recoger cantos seleccionados
+        selectedSongs = Array.from(document.querySelectorAll('.checkbox-btn.selected')).map(el => el.innerText);
+
+        if (selectedSongs.length < 2) {
+            alert("Por favor, selecciona al menos 2 cantos.");
+            return;
+        }
+        if (isNaN(totalPlayers) || totalPlayers < 1) {
+            alert("Ingresa un número válido de jugadores.");
+            return;
+        }
+
+        // Calcular tamaño del equipo según reglas
+        let teamSize = 1;
+        if (totalPlayers >= 4 && totalPlayers <= 6) teamSize = 2;
+        else if (totalPlayers >= 7 && totalPlayers <= 9) teamSize = 3;
+        else if (totalPlayers >= 10) teamSize = 5;
+
+        let numTeams = Math.ceil(totalPlayers / teamSize);
+        
+        // Inicializar datos de equipos
+        teamsData = [];
+        for (let i = 1; i <= numTeams; i++) {
+            teamsData.push({ id: i, name: `Equipo ${i}`, score: 0 });
+        }
+
+        // Crear arreglo de asignaciones y mezclar
+        teamAssignments = [];
+        for (let i = 0; i < totalPlayers; i++) {
+            teamAssignments.push((i % numTeams) + 1);
+        }
+        teamAssignments = shuffleArray(teamAssignments);
+
+        // Configurar pantalla de asignación
+        currentAssignIndex = 0;
+        prepararPantallaAsignacion();
+        showScreen('screen-assignment');
+    }
+
+    // --- FASE 2: ASIGNACIÓN ---
+    function prepararPantallaAsignacion() {
+        document.getElementById('assign-player-title').innerText = `Jugador ${currentAssignIndex + 1} de ${totalPlayers}`;
+        document.getElementById('assign-team-result').style.display = 'none';
+        document.getElementById('btn-reveal').style.display = 'block';
+        document.getElementById('btn-next-assign').style.display = 'none';
+    }
+
+    function revelarEquipo() {
+        let assignedTeamId = teamAssignments[currentAssignIndex];
+        let resultTitle = document.getElementById('assign-team-result');
+        resultTitle.innerText = `¡Eres del Equipo ${assignedTeamId}!`;
+        resultTitle.style.display = 'block';
+        
+        document.getElementById('btn-reveal').style.display = 'none';
+        
+        let nextBtn = document.getElementById('btn-next-assign');
+        nextBtn.style.display = 'block';
+        if (currentAssignIndex === totalPlayers - 1) {
+            nextBtn.innerText = "Comenzar Primera Ronda";
+            nextBtn.classList.remove('btn-success');
+            nextBtn.classList.add('btn-primary');
+        } else {
+            nextBtn.innerText = "Siguiente Jugador";
+            nextBtn.classList.remove('btn-primary');
+            nextBtn.classList.add('btn-success');
+        }
+    }
+
+    function siguienteAsignacion() {
+        currentAssignIndex++;
+        if (currentAssignIndex < totalPlayers) {
+            prepararPantallaAsignacion();
+        } else {
+            iniciarNuevaRonda();
+        }
+    }
+
+    // --- FASE 3: JUEGO ---
+    function iniciarNuevaRonda() {
+        isGameOver = false;
+        // Llenar y mezclar la cola de la ronda
+        roundQueue = shuffleArray([...teamsData]);
+        document.getElementById('game-season-info').innerText = `Tiempo Litúrgico: ${gameSeason}`;
+        siguienteTurno();
+        showScreen('screen-game');
+    }
+
+    function siguienteTurno() {
+        if (roundQueue.length === 0) {
+            // Fin de la ronda
+            showScreen('screen-round-end');
+            return;
+        }
+
+        let currentTeam = roundQueue.shift();
+        currentTeamId = currentTeam.id;
+
+        document.getElementById('current-team-badge').innerText = `Turno del ${currentTeam.name}`;
+
+        // Elegir canto aleatorio sin repetir el inmediato anterior (si hay más de 1)
+        let availableSongs = selectedSongs.filter(s => s !== lastSong || selectedSongs.length === 1);
+        let randomSong = availableSongs[Math.floor(Math.random() * availableSongs.length)];
+        lastSong = randomSong;
+
+        document.getElementById('current-song-title').innerText = randomSong;
+
+        // Resetear estrellas
+        let radioBtns = document.getElementsByName('rating');
+        for (let i = 0; i < radioBtns.length; i++) {
+            radioBtns[i].checked = false;
+        }
+    }
+
+    function guardarCalificacion() {
+        let selectedStar = document.querySelector('input[name="rating"]:checked');
+        if (!selectedStar) {
+            alert("Por favor, asigna una calificación de 1 a 5 estrellas.");
+            return;
+        }
+
+        let points = parseInt(selectedStar.value);
+        let teamIndex = teamsData.findIndex(t => t.id === currentTeamId);
+        teamsData[teamIndex].score += points;
+
+        siguienteTurno();
+    }
+
+    // --- FASE 4: RESULTADOS ---
+    function mostrarLeaderboard(final) {
+        isGameOver = final;
+        document.getElementById('leaderboard-title').innerText = final ? "¡Resultados Finales!" : "Posiciones Actuales";
+        
+        let podium = document.getElementById('podium-container');
+        podium.innerHTML = "";
+
+        // Ordenar por puntaje (mayor a menor)
+        let sortedTeams = [...teamsData].sort((a, b) => b.score - a.score);
+
+        sortedTeams.forEach((team, index) => {
+            let div = document.createElement('div');
+            let positionClass = "other-rank";
+            let medal = `#${index + 1}`;
+
+            if (index === 0) { positionClass = "gold"; medal = "🥇 1º"; }
+            else if (index === 1) { positionClass = "silver"; medal = "🥈 2º"; }
+            else if (index === 2) { positionClass = "bronze"; medal = "🥉 3º"; }
+
+            div.className = `podium-item ${positionClass}`;
+            div.innerHTML = `<span>${medal} ${team.name}</span> <span>${team.score} pts</span>`;
+            podium.appendChild(div);
+        });
+
+        let actionsDiv = document.getElementById('leaderboard-actions');
+        actionsDiv.innerHTML = "";
+
+        if (final) {
+            let restartBtn = document.createElement('button');
+            restartBtn.innerText = "Jugar de Nuevo";
+            restartBtn.onclick = () => location.reload();
+            actionsDiv.appendChild(restartBtn);
+        } else {
+            let continueBtn = document.createElement('button');
+            continueBtn.className = "btn-success";
+            continueBtn.innerText = "Continuar Ronda";
+            continueBtn.onclick = () => showScreen('screen-round-end');
+            actionsDiv.appendChild(continueBtn);
+        }
+
+        showScreen('screen-leaderboard');
+    }
+</script>
+
+</body>
+</html>
